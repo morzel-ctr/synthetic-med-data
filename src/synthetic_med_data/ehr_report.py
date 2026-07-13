@@ -35,6 +35,18 @@ SYNTHETIC_NOTICE = (
     "SYNTHETIC DATA &mdash; No real patient information is contained in this document."
 )
 
+# Diagonal "SYNTHETIC DATA" tile used as a repeating watermark background so
+# coverage is uniform regardless of page length (URL-encoded inline SVG).
+WATERMARK_URI = (
+    "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'"
+    "%20width='460'%20height='300'%3E%3Ctext%20x='230'%20y='160'"
+    "%20text-anchor='middle'%20transform='rotate(-32%20230%20150)'"
+    "%20font-family='Arial'%20font-weight='700'%20font-size='40'"
+    "%20fill='rgba(180,30,30,0.14)'%3ESYNTHETIC%20DATA%3C/text%3E%3C/svg%3E"
+)
+
+WATERMARK_HTML = '<div class="watermark"></div>'
+
 
 def by_type(bundle: Resource) -> dict[str, list[Resource]]:
     grouped: dict[str, list[Resource]] = {}
@@ -347,9 +359,9 @@ STYLE = """
          background: #f2f2f2; }
   .page { max-width: 8.5in; margin: 0 auto; background: #fff; padding: 0.7in 0.75in;
           box-shadow: 0 0 6px rgba(0,0,0,.25); position: relative; overflow: hidden; }
-  .watermark { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-  .watermark span { position: absolute; font: 700 42px/1 Arial, sans-serif;
-          color: rgba(180, 30, 30, 0.14); transform: rotate(-32deg); white-space: nowrap; }
+  .watermark { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+          background: url("__WATERMARK__") repeat;
+          print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .content { position: relative; z-index: 1; }
   .synthetic-banner { border: 3px solid #b41e1e; background: repeating-linear-gradient(
           -45deg, #fff5f5, #fff5f5 14px, #ffe3e3 14px, #ffe3e3 28px);
@@ -371,7 +383,7 @@ STYLE = """
   p.nka { font: 700 12px Arial, sans-serif; margin: 3px 0; }
   footer { margin-top: 18px; font: 11px Arial, sans-serif; color: #333; }
   @media print { body { background: #fff; } .page { box-shadow: none; padding: 0; } }
-"""
+""".replace("__WATERMARK__", WATERMARK_URI)
 
 
 def render_report(bundle: Resource) -> str:
@@ -391,16 +403,7 @@ def render_report(bundle: Resource) -> str:
     vitals_html, last_vitals = observations_html(resources.get("Observation", []), "vital-signs")
 
     banner = f'<div class="synthetic-banner">&#9888; {SYNTHETIC_NOTICE}</div>'
-    watermark = (
-        '<div class="watermark">'
-        + "".join(
-            f'<span style="top:{top}%;left:-8%">'
-            + " &bull; ".join(["SYNTHETIC DATA"] * 3)
-            + "</span>"
-            for top in range(4, 100, 12)
-        )
-        + "</div>"
-    )
+    watermark = WATERMARK_HTML
 
     sections = [
         section("Patient demographics", demographics_html(patient, as_of)),

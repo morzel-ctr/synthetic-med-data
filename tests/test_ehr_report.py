@@ -104,8 +104,9 @@ BLOOD_PRESSURE = {
 
 def test_report_prominently_marks_synthetic_data() -> None:
     html = render_report(wrap(PATIENT))
-    assert html.count("SYNTHETIC") >= 2  # top banner plus watermark at minimum
     assert "no real patient information is contained in this document" in html.lower()
+    assert 'class="watermark"' in html
+    assert "SYNTHETIC%20DATA" in html  # text inside the tiled SVG watermark
 
 
 def test_report_shows_demographics() -> None:
