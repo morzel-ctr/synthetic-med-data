@@ -7,7 +7,9 @@ authors = [
     { name = "Milosz Orzel", email = "milosz.orzel@castoredc.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "pillow>=12.3.0",
+]
 
 [project.scripts]
 synthetic-med-data = "synthetic_med_data:main"
