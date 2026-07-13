@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratory Report &mdash; Amalia Marilu Caballero (SYNTHETIC)</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font: 12px/1.5 "Courier New", Courier, monospace; color: #000; margin: 0;
+         background: #f2f2f2; }
+  .page { max-width: 8.5in; margin: 0 auto; background: #fff; padding: 0.6in 0.65in;
+          box-shadow: 0 0 6px rgba(0,0,0,.25); position: relative; overflow: hidden; }
+  .watermark { position: absolute; inset: 0; pointer-events: none; z-index: 2;
+          background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='460'%20height='300'%3E%3Ctext%20x='230'%20y='160'%20text-anchor='middle'%20transform='rotate(-32%20230%20150)'%20font-family='Arial'%20font-weight='700'%20font-size='40'%20fill='rgba(180,30,30,0.14)'%3ESYNTHETIC%20DATA%3C/text%3E%3C/svg%3E") repeat;
+          print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .content { position: relative; z-index: 1; }
+  .synthetic-banner { border: 3px solid #b41e1e; background: repeating-linear-gradient(
+          -45deg, #fff5f5, #fff5f5 14px, #ffe3e3 14px, #ffe3e3 28px);
+          color: #7a1010; font: 700 13px/1.45 Arial, sans-serif; padding: 9px 12px;
+          text-align: center; margin: 0 0 12px; letter-spacing: .02em; }
+  header.lab { border: 3px double #000; padding: 8px 12px; text-align: center; }
+  header.lab h1 { font-size: 17px; letter-spacing: .18em; margin: 0; }
+  header.lab .facility { font-weight: 700; }
+  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin: 10px 0 14px;
+          border: 1px solid #000; padding: 6px 10px; }
+  .info div { display: flex; justify-content: space-between; gap: 8px;
+          border-bottom: 1px dotted #999; padding: 1px 0; }
+  .info b { text-transform: uppercase; font-size: 11px; }
+  .panel { border: 1px solid #000; margin-bottom: 14px; }
+  .panel-head { display: flex; justify-content: space-between; gap: 10px; background: #000;
+          color: #fff; font-weight: 700; font-size: 11px; padding: 3px 8px; flex-wrap: wrap; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 2px 8px; font-size: 12px; }
+  thead th { border-bottom: 1px solid #000; font-size: 11px; text-transform: uppercase; }
+  tbody tr:nth-child(even) { background: #f7f7f7; }
+  td.flag { font-weight: 700; color: #a00000; }
+  .legend { font-size: 11px; margin: 4px 0 0; }
+  footer { margin-top: 16px; font-size: 11px; border-top: 1px solid #000; padding-top: 6px; }
+  @media print { body { background: #fff; } .page { box-shadow: none; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="watermark"></div>
+<div class="content">
+<div class="synthetic-banner">&#9888; SYNTHETIC DATA &mdash; No real patient information is contained in this document.</div>
+<header class="lab">
+<h1>CLINICAL LABORATORY REPORT</h1>
+<div class="facility">HENRY MAYO NEWHALL MEMORIAL HOSPITAL &mdash; LABORATORY SERVICES</div>
+</header>
+<div class="info"><div><b>Patient</b><span>Amalia Marilu Caballero</span></div><div><b>DOB</b><span>1992-06-20</span></div><div><b>Age</b><span>33 years</span></div><div><b>Sex</b><span>F</span></div><div><b>MRN</b><span>6ca2e041-838a-6cfd-ad1d-6ea8aa468a98</span></div><div><b>SSN (synthetic)</b><span>999-93-2852</span></div><div><b>Last collected</b><span>2026-04-25</span></div><div><b>Report status</b><span>FINAL</span></div></div>
+<div class="panel"><div class="panel-head"><span>LIPID PANEL WITH DIRECT LDL - SERUM OR PLASMA</span><span>Collected: 2026-04-25 04:21 &nbsp;|&nbsp; Reported: 2026-04-25 04:21 &nbsp;|&nbsp; FINAL</span></div><table><thead><tr><th>Test</th><th>Result</th><th>Flag</th><th>Units</th><th>Reference interval</th></tr></thead><tbody><tr><td>Cholesterol</td><td>196.37</td><td></td><td>mg/dL</td><td>&lt;200</td></tr><tr><td>Triglyceride</td><td>126.44</td><td></td><td>mg/dL</td><td>&lt;150</td></tr><tr><td>Cholesterol in LDL</td><td>114.98</td><td></td><td>mg/dL</td><td>&lt;130</td></tr><tr><td>Cholesterol in HDL</td><td>56.11</td><td></td><td>mg/dL</td><td>&gt;40</td></tr></tbody></table></div><div class="panel"><div class="panel-head"><span>CBC PANEL - BLOOD BY AUTOMATED COUNT</span><span>Collected: 2024-04-13 04:21 &nbsp;|&nbsp; Reported: 2024-04-13 04:21 &nbsp;|&nbsp; FINAL</span></div><table><thead><tr><th>Test</th><th>Result</th><th>Flag</th><th>Units</th><th>Reference interval</th></tr></thead><tbody><tr><td>Leukocytes</td><td>5.7845</td><td></td><td>10*3/uL</td><td>4.5-11.0</td></tr><tr><td>Erythrocytes</td><td>3.9441</td><td></td><td>10*6/uL</td><td>3.9-5.9</td></tr><tr><td>Hemoglobin</td><td>14.119</td><td></td><td>g/dL</td><td>12.0-17.5</td></tr><tr><td>Hematocrit</td><td>43.025</td><td></td><td>%</td><td>36-50</td></tr><tr><td>MCV</td><td>87.311</td><td></td><td>fL</td><td>80-100</td></tr><tr><td>MCH</td><td>30.763</td><td></td><td>pg</td><td>27-33</td></tr><tr><td>MCHC</td><td>35.72</td><td></td><td>g/dL</td><td>33-36</td></tr><tr><td>Erythrocyte</td><td>41.811</td><td></td><td>fL</td><td></td></tr><tr><td>Platelets</td><td>324.56</td><td></td><td>10*3/uL</td><td>150-450</td></tr><tr><td>Platelet distribution width</td><td>370.86</td><td class="flag">H</td><td>fL</td><td>9-17</td></tr><tr><td>Platelet</td><td>9.5332</td><td></td><td>fL</td><td>7.4-10.4</td></tr></tbody></table></div><div class="panel"><div class="panel-head"><span>LIPID PANEL WITH DIRECT LDL - SERUM OR PLASMA</span><span>Collected: 2023-04-08 04:21 &nbsp;|&nbsp; Reported: 2023-04-08 04:21 &nbsp;|&nbsp; FINAL</span></div><table><thead><tr><th>Test</th><th>Result</th><th>Flag</th><th>Units</th><th>Reference interval</th></tr></thead><tbody><tr><td>Cholesterol</td><td>223.61</td><td class="flag">H</td><td>mg/dL</td><td>&lt;200</td></tr><tr><td>Triglyceride</td><td>102.72</td><td></td><td>mg/dL</td><td>&lt;150</td></tr><tr><td>Cholesterol in LDL</td><td>153.78</td><td class="flag">H</td><td>mg/dL</td><td>&lt;130</td></tr><tr><td>Cholesterol in HDL</td><td>49.29</td><td></td><td>mg/dL</td><td>&gt;40</td></tr></tbody></table></div><div class="panel"><div class="panel-head"><span>CBC PANEL - BLOOD BY AUTOMATED COUNT</span><span>Collected: 2019-03-16 03:21 &nbsp;|&nbsp; Reported: 2019-03-16 03:21 &nbsp;|&nbsp; FINAL</span></div><table><thead><tr><th>Test</th><th>Result</th><th>Flag</th><th>Units</th><th>Reference interval</th></tr></thead><tbody><tr><td>Leukocytes</td><td>3.9697</td><td class="flag">L</td><td>10*3/uL</td><td>4.5-11.0</td></tr><tr><td>Erythrocytes</td><td>4.5429</td><td></td><td>10*6/uL</td><td>3.9-5.9</td></tr><tr><td>Hemoglobin</td><td>15.178</td><td></td><td>g/dL</td><td>12.0-17.5</td></tr><tr><td>Hematocrit</td><td>41.409</td><td></td><td>%</td><td>36-50</td></tr><tr><td>MCV</td><td>90.981</td><td></td><td>fL</td><td>80-100</td></tr><tr><td>MCH</td><td>30.311</td><td></td><td>pg</td><td>27-33</td></tr><tr><td>MCHC</td><td>35.141</td><td></td><td>g/dL</td><td>33-36</td></tr><tr><td>Erythrocyte</td><td>39.125</td><td></td><td>fL</td><td></td></tr><tr><td>Platelets</td><td>353.24</td><td></td><td>10*3/uL</td><td>150-450</td></tr><tr><td>Platelet distribution width</td><td>258</td><td class="flag">H</td><td>fL</td><td>9-17</td></tr><tr><td>Platelet</td><td>11.382</td><td class="flag">H</td><td>fL</td><td>7.4-10.4</td></tr></tbody></table></div>
+<p class="legend">Flags: H = above reference interval, L = below reference interval.
+Reference intervals are standard adult values; not patient-specific.</p>
+<footer>
+Cumulative laboratory report generated from a FHIR R4 bundle produced by Synthea.
+</footer>
+</div>
+</div>
+</body>
+</html>
