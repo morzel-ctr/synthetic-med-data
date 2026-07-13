@@ -6,8 +6,10 @@ readme = "README.md"
 authors = [
     { name = "Milosz Orzel", email = "milosz.orzel@castoredc.com" }
 ]
-requires-python = ">=3.14"
-dependencies = []
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "tietai-synthea>=1.0.1",
+]
 
 [project.scripts]
 synthetic-med-data = "synthetic_med_data:main"
@@ -25,7 +27,7 @@ dev = [
 ]
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py313"
 line-length = 100
 src = ["src", "tests"]
 
