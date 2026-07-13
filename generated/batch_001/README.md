@@ -21,6 +21,7 @@ Human-readable documents derived from the FHIR bundles (one per patient per type
 | Folder | Document | Generator |
 |--------|----------|-----------|
 | `html/reports/` | `*_report_type_01.html` — EHR chart-summary export (demographics, problem list, medications, vitals, labs, procedures, encounters) | `synthetic_med_data.ehr_report` |
+| `html/reports/` | `*_report_type_02.html` — free-form patient summary: bulleted condition/medication/procedure blocks and inline vitals chips instead of tables; RxNorm pack names humanized | `synthetic_med_data.ehr_summary` |
 | `html/lab/` | `*_lab_type_01.html` — clinical laboratory printout (panels with H/L flags against standard adult reference intervals) | `synthetic_med_data.lab_report` |
 | `html/notes/` | `*_note_type_01.html` — free-text progress note (two prose paragraphs: active problems, recent procedures) with PHI-style identifiers woven in for de-identification testing | `synthetic_med_data.clinical_note` |
 
@@ -28,13 +29,14 @@ Regenerate with:
 
 ```bash
 uv run python -m synthetic_med_data.ehr_report generated/batch_001/fhir -o generated/batch_001/html/reports
+uv run python -m synthetic_med_data.ehr_summary generated/batch_001/fhir -o generated/batch_001/html/reports
 uv run python -m synthetic_med_data.lab_report generated/batch_001/fhir -o generated/batch_001/html/lab
 uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o generated/batch_001/html/notes
 ```
 
 ## Scan-look PNGs
 
-`png/reports/`, `png/lab/` and `png/notes/` mirror the HTML folders as grayscale PNG pages that look like scanned documents (US Letter pagination, slight per-document rotation, paper texture, softened contrast). One PNG per page, named `<doc>_page_NN.png` — 119 pages total, ~180 KB per page (120 DPI, 16 gray levels). Lab scans are capped at 3 pages per patient; when pages are omitted, the last page carries a stamped notice ("SCAN LIMITED TO 3 OF N PAGES - REMAINING RESULTS NOT INCLUDED"). Deterministic: rotation and texture derive from hashes, so re-running reproduces identical bytes.
+`png/reports/`, `png/lab/` and `png/notes/` mirror the HTML folders as grayscale PNG pages that look like scanned documents (US Letter pagination, slight per-document rotation, paper texture, softened contrast). One PNG per page, named `<doc>_page_NN.png` — 150 pages total, ~180 KB per page (120 DPI, 16 gray levels). Lab scans are capped at 3 pages per patient; when pages are omitted, the last page carries a stamped notice ("SCAN LIMITED TO 3 OF N PAGES - REMAINING RESULTS NOT INCLUDED"). Deterministic: rotation and texture derive from hashes, so re-running reproduces identical bytes.
 
 Regenerate with (requires Chrome/Chromium and poppler-utils):
 
@@ -46,7 +48,7 @@ uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/notes -o
 
 ## Scan PDFs
 
-`scans_pdf/reports/`, `scans_pdf/lab/` and `scans_pdf/notes/` combine each document's PNG pages into a single PDF (one per patient per type, 39 total, US Letter, grayscale JPEG page streams like real scanner output). Assembled with Pillow only (MIT-CMU license — safe for commercial closed-source use). Byte-deterministic: PDF timestamps are pinned to the batch reference date.
+`scans_pdf/reports/`, `scans_pdf/lab/` and `scans_pdf/notes/` combine each document's PNG pages into a single PDF (one per patient per type, 52 total, US Letter, grayscale JPEG page streams like real scanner output). Assembled with Pillow only (MIT-CMU license — safe for commercial closed-source use). Byte-deterministic: PDF timestamps are pinned to the batch reference date.
 
 Regenerate with:
 
