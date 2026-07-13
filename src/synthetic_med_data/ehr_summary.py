@@ -6,28 +6,28 @@ inline vitals chips instead of grids — closer to an after-visit summary than
 a chart export. Same synthetic markings, same deterministic behavior.
 """
 
-import argparse
-import json
 import re
-from collections import Counter
 from html import escape
 from pathlib import Path
 
-from synthetic_med_data.clinical_note import human_date, prettify
-from synthetic_med_data.ehr_report import (
-    SYNTHETIC_NOTICE,
-    UUID_SUFFIX,
+from synthetic_med_data.report_common import (
     WATERMARK_HTML,
     WATERMARK_URI,
     Resource,
     age_at,
+    banner_html,
     by_type,
     clinical_status,
     concept_text,
     data_as_of,
+    document_name,
+    facility_of,
+    human_date,
     identifiers,
     official_name,
+    prettify,
     quantity,
+    run_cli,
 )
 
 REPORT_SUFFIX = "report_type_02"
@@ -59,7 +59,7 @@ def medication_display(name: str) -> str:
 
 
 def report_name(bundle_path: Path) -> str:
-    return f"{UUID_SUFFIX.sub('', bundle_path.stem)}_{REPORT_SUFFIX}.html"
+    return document_name(bundle_path, REPORT_SUFFIX)
 
 
 def bullets(items: list[str], omitted_label: str = "") -> str:
@@ -181,12 +181,7 @@ def render_report(bundle: Resource) -> str:
     ids = identifiers(patient)
     as_of = data_as_of(resources)
 
-    providers = Counter(
-        e.get("serviceProvider", {}).get("display", "")
-        for e in resources.get("Encounter", [])
-        if e.get("serviceProvider", {}).get("display")
-    )
-    facility = providers.most_common(1)[0][0] if providers else "Unknown facility"
+    facility = facility_of(resources)
 
     conditions = sorted(
         resources.get("Condition", []), key=lambda c: c.get("onsetDateTime", ""), reverse=True
@@ -268,7 +263,7 @@ def render_report(bundle: Resource) -> str:
         intro += f" The patient died on {human_date(deceased)}."
     intro += f" This summary reflects the record at {facility} as of {human_date(as_of)}."
 
-    banner = f'<div class="synthetic-banner">&#9888; {SYNTHETIC_NOTICE}</div>'
+    banner = banner_html()
     blocks = [
         block("Current medical conditions", bullets(active, "active conditions"), wide=True),
         block("Resolved conditions", bullets(resolved, "resolved conditions")),
@@ -311,25 +306,7 @@ Patient summary generated from a FHIR R4 bundle produced by Synthea.
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "bundles", type=Path, help="FHIR R4 bundle JSON file, or a directory of bundles"
-    )
-    parser.add_argument(
-        "-o",
-        "--output-dir",
-        type=Path,
-        required=True,
-        help="directory to write the HTML reports into",
-    )
-    args = parser.parse_args()
-    paths = sorted(args.bundles.glob("*.json")) if args.bundles.is_dir() else [args.bundles]
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    for path in paths:
-        bundle = json.loads(path.read_text())
-        output = args.output_dir / report_name(path)
-        output.write_text(render_report(bundle))
-        print(output)
+    run_cli(__doc__, render_report, report_name)
 
 
 if __name__ == "__main__":

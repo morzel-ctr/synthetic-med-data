@@ -7,28 +7,25 @@ are standard adult values keyed by LOINC code; Synthea does not export
 ranges, and flags are computed against these intervals.
 """
 
-import argparse
-import json
-from collections import Counter
 from html import escape
 from pathlib import Path
-from typing import Any
 
-from synthetic_med_data.ehr_report import (
-    SYNTHETIC_NOTICE,
-    UUID_SUFFIX,
+from synthetic_med_data.report_common import (
     WATERMARK_HTML,
     WATERMARK_URI,
+    Resource,
     age_at,
+    banner_html,
     by_type,
     concept_text,
     date_of,
     datetime_of,
+    document_name,
+    facility_of,
     identifiers,
     official_name,
+    run_cli,
 )
-
-Resource = dict[str, Any]
 
 REPORT_SUFFIX = "lab_type_01"
 
@@ -54,7 +51,7 @@ REFERENCE_INTERVALS: dict[str, tuple[float | None, float | None, str]] = {
 
 
 def report_name(bundle_path: Path) -> str:
-    return f"{UUID_SUFFIX.sub('', bundle_path.stem)}_{REPORT_SUFFIX}.html"
+    return document_name(bundle_path, REPORT_SUFFIX)
 
 
 def loinc_code(resource: Resource) -> str:
@@ -209,14 +206,9 @@ def render_report(bundle: Resource) -> str:
         o.get("effectiveDateTime", "") for o in resources.get("Observation", []) if is_lab(o)
     ]
     latest = max(lab_dates, default="")
-    providers = Counter(
-        e.get("serviceProvider", {}).get("display", "")
-        for e in resources.get("Encounter", [])
-        if e.get("serviceProvider", {}).get("display")
-    )
-    facility = providers.most_common(1)[0][0] if providers else "Unknown facility"
+    facility = facility_of(resources)
 
-    banner = f'<div class="synthetic-banner">&#9888; {SYNTHETIC_NOTICE}</div>'
+    banner = banner_html()
     watermark = WATERMARK_HTML
 
     patient_info = [
@@ -270,25 +262,7 @@ Cumulative laboratory report generated from a FHIR R4 bundle produced by Synthea
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "bundles", type=Path, help="FHIR R4 bundle JSON file, or a directory of bundles"
-    )
-    parser.add_argument(
-        "-o",
-        "--output-dir",
-        type=Path,
-        required=True,
-        help="directory to write the HTML reports into",
-    )
-    args = parser.parse_args()
-    paths = sorted(args.bundles.glob("*.json")) if args.bundles.is_dir() else [args.bundles]
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    for path in paths:
-        bundle = json.loads(path.read_text())
-        output = args.output_dir / report_name(path)
-        output.write_text(render_report(bundle))
-        print(output)
+    run_cli(__doc__, render_report, report_name)
 
 
 if __name__ == "__main__":

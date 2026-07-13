@@ -8,68 +8,34 @@ de-identification; the data is synthetic, as the banner and watermark state.
 SNOMED semantic tags like "(disorder)" are stripped for natural prose.
 """
 
-import argparse
-import json
-import re
-from collections import Counter
 from html import escape
 from pathlib import Path
-from typing import Any
 
-from synthetic_med_data.ehr_report import (
-    SYNTHETIC_NOTICE,
-    UUID_SUFFIX,
+from synthetic_med_data.report_common import (
     WATERMARK_HTML,
     WATERMARK_URI,
+    Resource,
     age_at,
+    banner_html,
     by_type,
     clinical_status,
     concept_text,
+    document_name,
+    facility_of,
+    human_date,
     identifiers,
     official_name,
+    prettify,
+    run_cli,
 )
-
-Resource = dict[str, Any]
 
 REPORT_SUFFIX = "note_type_01"
 MAX_PROBLEMS = 8
 MAX_PROCEDURES = 6
 
-MONTHS = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-]
-
-SEMANTIC_TAG = re.compile(r"\s*\([^)]*\)\s*$")
-
 
 def report_name(bundle_path: Path) -> str:
-    return f"{UUID_SUFFIX.sub('', bundle_path.stem)}_{REPORT_SUFFIX}.html"
-
-
-def prettify(term: str) -> str:
-    cleaned = SEMANTIC_TAG.sub("", term).strip()
-    cleaned = re.sub(r"\s+", " ", cleaned)
-    if len(cleaned) > 1 and cleaned[1].islower():
-        cleaned = cleaned[0].lower() + cleaned[1:]
-    return cleaned
-
-
-def human_date(value: str) -> str:
-    if not value or len(value) < 10:
-        return ""
-    year, month, day = int(value[:4]), int(value[5:7]), int(value[8:10])
-    return f"{MONTHS[month - 1]} {day}, {year}"
+    return document_name(bundle_path, REPORT_SUFFIX)
 
 
 def prose_join(items: list[str]) -> str:
@@ -170,12 +136,7 @@ def procedures_paragraph(patient: Resource, resources: dict[str, list[Resource]]
     subject, _ = pronouns(str(patient.get("gender", "")))
     procedures = [p for p in resources.get("Procedure", []) if concept_text(p.get("code"))]
     procedures.sort(key=procedure_start, reverse=True)
-    facilities = Counter(
-        e.get("serviceProvider", {}).get("display", "")
-        for e in resources.get("Encounter", [])
-        if e.get("serviceProvider", {}).get("display")
-    )
-    facility = facilities.most_common(1)[0][0] if facilities else ""
+    facility = facility_of(resources, default="")
 
     if not procedures:
         text = f"{first_name} has no documented procedures on file."
@@ -244,7 +205,7 @@ def render_report(bundle: Resource) -> str:
     )
     facility = str(last.get("serviceProvider", {}).get("display", "")) or "Unknown facility"
 
-    banner = f'<div class="synthetic-banner">&#9888; {SYNTHETIC_NOTICE}</div>'
+    banner = banner_html()
     paragraphs = (
         f'<p class="narrative">{escape(problems_paragraph(patient, resources))}</p>'
         f'<p class="narrative">{escape(procedures_paragraph(patient, resources))}</p>'
@@ -287,25 +248,7 @@ Free-text note generated from a FHIR R4 bundle produced by Synthea.
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "bundles", type=Path, help="FHIR R4 bundle JSON file, or a directory of bundles"
-    )
-    parser.add_argument(
-        "-o",
-        "--output-dir",
-        type=Path,
-        required=True,
-        help="directory to write the HTML notes into",
-    )
-    args = parser.parse_args()
-    paths = sorted(args.bundles.glob("*.json")) if args.bundles.is_dir() else [args.bundles]
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    for path in paths:
-        bundle = json.loads(path.read_text())
-        output = args.output_dir / report_name(path)
-        output.write_text(render_report(bundle))
-        print(output)
+    run_cli(__doc__, render_report, report_name)
 
 
 if __name__ == "__main__":
