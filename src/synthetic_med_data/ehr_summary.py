@@ -35,20 +35,23 @@ MAX_BULLETS = 12
 
 # RxNorm names drug packs "{28 (component) } Pack [Brand]" — official, but it
 # reads like broken templating in free-form text, so packs are humanized.
+# Components can't be split on " / " (multi-ingredient names contain it, e.g.
+# "ethinyl estradiol ... / levonorgestrel ..."), so match "N (name)" pairs
+# whose closing paren is followed by a separator or the end.
 RXNORM_PACK = re.compile(r"^\{(?P<components>.+)\}\s*Pack(?:\s*(?P<brand>\[.+\]))?$")
-PACK_COMPONENT = re.compile(r"^\s*(?P<count>\d+)\s*\((?P<name>.+)\)\s*$")
+PACK_COMPONENT = re.compile(r"(?P<count>\d+)\s*\((?P<name>.+?)\)\s*(?:/\s*|$)")
+
+UCUM_UNITS = {"mm[Hg]": "mmHg", "Cel": "°C", "{score}": ""}
 
 
 def medication_display(name: str) -> str:
     pack = RXNORM_PACK.match(name)
     if not pack:
         return name
-    parts = []
-    for component in pack.group("components").split(" / "):
-        item = PACK_COMPONENT.match(component)
-        if not item:
-            return name
-        parts.append(f"{item.group('name').strip()}, {item.group('count')}-count")
+    components = PACK_COMPONENT.findall(pack.group("components").strip())
+    if not components:
+        return name
+    parts = [f"{item.strip()}, {count}-count" for count, item in components]
     text = " + ".join(parts) + " pack"
     if pack.group("brand"):
         text += f" {pack.group('brand')}"
@@ -64,14 +67,26 @@ def bullets(items: list[str], omitted_label: str = "") -> str:
         return '<p class="empty">Nothing on record.</p>'
     shown = items[:MAX_BULLETS]
     html = "<ul>" + "".join(f"<li>{escape(i)}</li>" for i in shown) + "</ul>"
-    if len(items) > len(shown) and omitted_label:
-        html += f'<p class="more">…and {len(items) - len(shown)} more {omitted_label}.</p>'
+    omitted = len(items) - len(shown)
+    if omitted and omitted_label:
+        if omitted == 1 and omitted_label.endswith("s"):
+            omitted_label = omitted_label[:-1]
+        html += f'<p class="more">…and {omitted} more {omitted_label}.</p>'
     return html
 
 
 def block(title: str, content: str, wide: bool = False) -> str:
     cls = "block wide" if wide else "block"
     return f'<div class="{cls}"><h2>{escape(title)}</h2>{content}</div>'
+
+
+def person_noun(gender: str, age: str) -> str:
+    minor = age.isdigit() and int(age) < 18
+    if gender == "female":
+        return "girl" if minor else "woman"
+    if gender == "male":
+        return "boy" if minor else "man"
+    return "patient"
 
 
 def condition_bullet(condition: Resource) -> str:
@@ -83,6 +98,21 @@ def condition_bullet(condition: Resource) -> str:
     return f"{name} (since {onset})" if onset else name
 
 
+def vital_label(name: str) -> str:
+    """Trim LOINC display noise ("... [Score] - Reported", panel phrasing)."""
+    label = re.sub(r"\s*\[[^\]]*\]", "", name.split(" - ")[0]).strip()
+    if label.lower().startswith("blood pressure panel"):
+        label = "Blood pressure"
+    return label
+
+
+def vital_value(observation: Resource) -> str:
+    value = quantity(observation)
+    for ucum, friendly in UCUM_UNITS.items():
+        value = value.replace(ucum, friendly)
+    return value.strip()
+
+
 def vitals_chips(observations: list[Resource]) -> str:
     latest: dict[str, Resource] = {}
     for o in sorted(observations, key=lambda o: o.get("effectiveDateTime", "")):
@@ -91,7 +121,7 @@ def vitals_chips(observations: list[Resource]) -> str:
         if codings[0].get("code") == "vital-signs":
             latest[concept_text(o.get("code"))] = o
     chips = [
-        f'<span class="chip"><b>{escape(prettify(name))}</b> {escape(quantity(o) or "—")}</span>'
+        f'<span class="chip"><b>{escape(vital_label(name))}</b> {escape(vital_value(o))}</span>'
         for name, o in sorted(latest.items())
         if quantity(o)
     ]
@@ -169,11 +199,24 @@ def render_report(bundle: Resource) -> str:
         key=lambda m: m.get("authoredOn", ""),
         reverse=True,
     )
+    # Orders reference their drug either inline (medicationCodeableConcept)
+    # or via a linked Medication resource (medicationReference).
+    medication_names = {
+        m["id"]: concept_text(m.get("code")) for m in resources.get("Medication", [])
+    }
+
+    def medication_name(request: Resource) -> str:
+        inline = concept_text(request.get("medicationCodeableConcept"))
+        if inline:
+            return inline
+        ref = request.get("medicationReference", {}).get("reference", "")
+        return medication_names.get(ref.removeprefix("urn:uuid:"), "")
+
     med_items = [
-        f"{medication_display(concept_text(m.get('medicationCodeableConcept')))}"
+        f"{medication_display(medication_name(m))}"
         f" ({m.get('status', '')}, {human_date(m.get('authoredOn', ''))})"
         for m in medications
-        if concept_text(m.get("medicationCodeableConcept"))
+        if medication_name(m)
     ]
 
     procedures = sorted(
@@ -181,12 +224,16 @@ def render_report(bundle: Resource) -> str:
         key=lambda p: p.get("performedPeriod", {}).get("start") or p.get("performedDateTime", ""),
         reverse=True,
     )
-    proc_items = [
-        f"{prettify(concept_text(p.get('code')))} — "
-        + human_date(p.get("performedPeriod", {}).get("start") or p.get("performedDateTime", ""))
-        for p in procedures
-        if concept_text(p.get("code"))
-    ]
+    proc_items = list(
+        dict.fromkeys(  # same procedure on the same day appears once
+            f"{prettify(concept_text(p.get('code')))} — "
+            + human_date(
+                p.get("performedPeriod", {}).get("start") or p.get("performedDateTime", "")
+            )
+            for p in procedures
+            if concept_text(p.get("code"))
+        )
+    )
 
     vaccines = sorted(
         resources.get("Immunization", []),
@@ -206,17 +253,20 @@ def render_report(bundle: Resource) -> str:
         else "<p><b>No known allergies.</b></p>"
     )
 
-    age = age_at(patient.get("birthDate", ""), as_of).removesuffix(" years")
-    sex = {"female": "woman", "male": "man"}.get(str(patient.get("gender", "")), "patient")
+    deceased = str(patient.get("deceasedDateTime", ""))
+    age_reference = deceased or as_of  # age at death for deceased patients
+    age = age_at(patient.get("birthDate", ""), age_reference).removesuffix(" years")
+    noun = person_noun(str(patient.get("gender", "")), age)
     city = (patient.get("address") or [{}])[0].get("city", "")
+    verb = "was" if deceased else "is"
     intro = (
-        f"{name} is a {age}-year-old {sex} from {city},"
+        f"{name} {verb} a {age}-year-old {noun} from {city},"
         f" born {human_date(patient.get('birthDate', ''))}"
         f" (MRN {ids.get('Medical Record Number', patient.get('id', ''))})."
-        f" This summary reflects the record at {facility} as of {human_date(as_of)}."
     )
-    if patient.get("deceasedDateTime"):
-        intro += f" The patient died on {human_date(patient.get('deceasedDateTime', ''))}."
+    if deceased:
+        intro += f" The patient died on {human_date(deceased)}."
+    intro += f" This summary reflects the record at {facility} as of {human_date(as_of)}."
 
     banner = f'<div class="synthetic-banner">&#9888; {SYNTHETIC_NOTICE}</div>'
     blocks = [
