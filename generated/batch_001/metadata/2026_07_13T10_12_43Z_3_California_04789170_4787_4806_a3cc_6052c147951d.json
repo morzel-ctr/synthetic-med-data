@@ -1,0 +1,19 @@
+{
+  "runID": "04789170-4787-4806-a3cc-6052c147951d",
+  "seed": 12346,
+  "clinicianSeed": 12346,
+  "referenceTime": "20260713",
+  "endTime": "20260713",
+  "version": "v3.4.0-18-ga07a65555\n",
+  "patientCount": 3,
+  "providerCount": 8355,
+  "payerCount": 9,
+  "javaVersion": "21.0.11",
+  "generate.thread_pool_size": 1,
+  "generatorThreads": 1,
+  "runStartTime": "2026-07-13T10:12:43Z",
+  "runTimeInSeconds": 11,
+  "exporter.years_of_history": "10",
+  "state": "California",
+  "modules": "*"
+}

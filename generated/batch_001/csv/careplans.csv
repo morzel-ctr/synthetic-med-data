@@ -1,0 +1,42 @@
+Id,START,STOP,PATIENT,ENCOUNTER,CODE,DESCRIPTION,REASONCODE,REASONDESCRIPTION
+5c9f20d5-8361-b331-e478-735f64127072,1997-10-15,,5c9f20d5-8361-b331-9267-5303ca5b136a,5c9f20d5-8361-b331-d97c-72b2eab35bd4,443402002,Lifestyle education regarding hypertension (procedure),59621000,Essential hypertension (disorder)
+5c9f20d5-8361-b331-c4d3-85a731923470,2008-11-08,,5c9f20d5-8361-b331-9267-5303ca5b136a,5c9f20d5-8361-b331-f882-2bd606254bbf,736690008,Dialysis care plan (record artifact),,
+5c9f20d5-8361-b331-6104-7a488939913a,2012-06-20,,5c9f20d5-8361-b331-9267-5303ca5b136a,5c9f20d5-8361-b331-89da-bb8b582b8dcc,735985000,Diabetes self management plan (record artifact),714628002,Prediabetes (finding)
+5c9f20d5-8361-b331-2eeb-db4f6a82f937,2013-02-20,,5c9f20d5-8361-b331-9267-5303ca5b136a,5c9f20d5-8361-b331-1cfb-c876e93f66bb,734163000,Care plan (record artifact),,
+d8ab1e7e-7b41-b859-019b-4b14c892f7ec,1996-12-25,,d8ab1e7e-7b41-b859-8bb0-4fbdc74f17fc,d8ab1e7e-7b41-b859-e2e2-d0000ef586d5,735985000,Diabetes self management plan (record artifact),44054006,Diabetes mellitus type 2 (disorder)
+86ceb6b1-3915-fbbd-33eb-3de706477499,2009-10-14,,86ceb6b1-3915-fbbd-aae1-653781ae5e4a,86ceb6b1-3915-fbbd-2306-4df5b007e36b,735985000,Diabetes self management plan (record artifact),714628002,Prediabetes (finding)
+86ceb6b1-3915-fbbd-26e3-823c8b558961,2011-04-04,,86ceb6b1-3915-fbbd-aae1-653781ae5e4a,86ceb6b1-3915-fbbd-bc41-526a147cf6c8,408869004,Musculoskeletal care (regime/therapy),239873007,Osteoarthritis of knee (disorder)
+86ceb6b1-3915-fbbd-fb55-f7d94bbe6c98,2011-10-19,,86ceb6b1-3915-fbbd-aae1-653781ae5e4a,86ceb6b1-3915-fbbd-d8ab-a443d3e65440,443402002,Lifestyle education regarding hypertension (procedure),59621000,Essential hypertension (disorder)
+86ceb6b1-3915-fbbd-5a70-ea5d83e0ca8f,2025-10-11,,86ceb6b1-3915-fbbd-aae1-653781ae5e4a,86ceb6b1-3915-fbbd-f04a-030c987c50ce,734163000,Care plan (record artifact),60234000,Aortic valve regurgitation (disorder)
+86ceb6b1-3915-fbbd-f11b-69af89fb2056,2025-10-17,2025-10-18,86ceb6b1-3915-fbbd-aae1-653781ae5e4a,86ceb6b1-3915-fbbd-5497-2e05d5932299,735321000,Surgical inpatient care plan (record artifact),1231000119100,History of aortic valve replacement (situation)
+86ceb6b1-3915-fbbd-f78e-a92ee505075a,2025-10-18,,86ceb6b1-3915-fbbd-aae1-653781ae5e4a,86ceb6b1-3915-fbbd-e5a8-8bf0bfde6aa5,736372004,Discharge care plan (record artifact),1231000119100,History of aortic valve replacement (situation)
+eed8a921-eac8-0778-5620-5c1c53deb8ad,1994-01-25,,eed8a921-eac8-0778-4113-255f4e35506a,eed8a921-eac8-0778-26a4-3aa8aefd4f7d,735985000,Diabetes self management plan (record artifact),714628002,Prediabetes (finding)
+eed8a921-eac8-0778-47bd-d1c3f78df8a4,2012-11-13,,eed8a921-eac8-0778-4113-255f4e35506a,eed8a921-eac8-0778-d724-1e6b3f38aa17,443402002,Lifestyle education regarding hypertension (procedure),59621000,Essential hypertension (disorder)
+eed8a921-eac8-0778-6694-cabb9c543899,2019-05-21,2019-12-24,eed8a921-eac8-0778-4113-255f4e35506a,eed8a921-eac8-0778-7235-9a7db6693714,53950000,Respiratory therapy (procedure),,
+eed8a921-eac8-0778-3c3a-c2009d080617,2022-07-26,2023-01-10,eed8a921-eac8-0778-4113-255f4e35506a,eed8a921-eac8-0778-8d7e-8acab07dd0ea,53950000,Respiratory therapy (procedure),,
+d545798e-09a4-ef89-db04-bce068ac43cc,2000-09-30,,d545798e-09a4-ef89-abc5-9f62dc5a5095,d545798e-09a4-ef89-3aa3-4b0b78b71284,699728000,Asthma self management (regime/therapy),233678006,Childhood asthma (disorder)
+d545798e-09a4-ef89-2940-a02cb375508f,2016-12-01,2017-07-07,d545798e-09a4-ef89-abc5-9f62dc5a5095,d545798e-09a4-ef89-921d-93580e398f14,134435003,Routine antenatal care (regime/therapy),,
+d545798e-09a4-ef89-1261-0090a0df9262,2018-04-20,2018-11-22,d545798e-09a4-ef89-abc5-9f62dc5a5095,d545798e-09a4-ef89-0fbf-ab0ec1977fe5,134435003,Routine antenatal care (regime/therapy),,
+d545798e-09a4-ef89-0ad5-6e28b6bc8eb2,2020-03-12,2020-10-16,d545798e-09a4-ef89-abc5-9f62dc5a5095,d545798e-09a4-ef89-c98c-58cd472305e8,134435003,Routine antenatal care (regime/therapy),,
+d545798e-09a4-ef89-2396-fdcfd5c31763,2021-04-02,2021-11-04,d545798e-09a4-ef89-abc5-9f62dc5a5095,d545798e-09a4-ef89-b817-ec2c3f50251f,134435003,Routine antenatal care (regime/therapy),,
+5cb0bd9c-b4c3-d051-cfa3-b80f75229048,2020-09-30,2020-11-04,5cb0bd9c-b4c3-d051-0bb1-79b13c34361c,5cb0bd9c-b4c3-d051-854c-3050b1dc2a76,53950000,Respiratory therapy (procedure),,
+5cb0bd9c-b4c3-d051-0b28-3fcc6e18b3f8,2024-09-30,2024-10-25,5cb0bd9c-b4c3-d051-0bb1-79b13c34361c,5cb0bd9c-b4c3-d051-c76e-32f577cac579,225358003,Wound care (regime/therapy),370247008,Facial laceration (disorder)
+6ca2e041-838a-6cfd-b97d-9d5c1ead6beb,2014-03-16,,6ca2e041-838a-6cfd-ad1d-6ea8aa468a98,6ca2e041-838a-6cfd-d271-162c5487e0e1,276239002,Therapy (regime/therapy),,
+6ca2e041-838a-6cfd-34ec-9094f2e57024,2018-05-05,2018-12-08,6ca2e041-838a-6cfd-ad1d-6ea8aa468a98,6ca2e041-838a-6cfd-af8e-391dc56eee3f,134435003,Routine antenatal care (regime/therapy),,
+6ca2e041-838a-6cfd-f1a5-dbe5e4e96afc,2020-03-14,2020-10-17,6ca2e041-838a-6cfd-ad1d-6ea8aa468a98,6ca2e041-838a-6cfd-e684-55d9ff3018f0,134435003,Routine antenatal care (regime/therapy),,
+6ca2e041-838a-6cfd-ff1b-3f4139ab584f,2020-04-24,2020-06-01,6ca2e041-838a-6cfd-ad1d-6ea8aa468a98,6ca2e041-838a-6cfd-2814-01e3c9ec8171,408869004,Musculoskeletal care (regime/therapy),,
+6ca2e041-838a-6cfd-e4d7-5eb5c1d92665,2021-06-26,2022-01-29,6ca2e041-838a-6cfd-ad1d-6ea8aa468a98,6ca2e041-838a-6cfd-f8f1-f40c55b81670,134435003,Routine antenatal care (regime/therapy),,
+6ca2e041-838a-6cfd-34c6-a819d2881173,2022-07-16,2023-02-11,6ca2e041-838a-6cfd-ad1d-6ea8aa468a98,6ca2e041-838a-6cfd-f5b1-b83d78cb792d,134435003,Routine antenatal care (regime/therapy),,
+6ca2e041-838a-6cfd-74db-2072f50cd8c1,2024-04-13,,6ca2e041-838a-6cfd-ad1d-6ea8aa468a98,6ca2e041-838a-6cfd-f033-ceb6ce6b3168,443402002,Lifestyle education regarding hypertension (procedure),59621000,Essential hypertension (disorder)
+1f48707b-db2a-9566-3c55-61eea2593b64,1992-01-31,,1f48707b-db2a-9566-5386-99b79be774bf,1f48707b-db2a-9566-b8fa-58d9b52ef734,384758001,Self-care interventions (procedure),,
+1f48707b-db2a-9566-a148-6e1b24988284,2017-11-04,2018-05-19,1f48707b-db2a-9566-5386-99b79be774bf,1f48707b-db2a-9566-9a63-5edc242d4a80,134435003,Routine antenatal care (regime/therapy),,
+1f48707b-db2a-9566-c2bd-4f8f8021dfc5,2020-10-23,2023-04-01,1f48707b-db2a-9566-5386-99b79be774bf,1f48707b-db2a-9566-b29e-2dbe5955238f,53950000,Respiratory therapy (procedure),,
+5caadeaf-f9a3-1bf1-ad99-ceddcc8ad9a7,1994-06-25,,5caadeaf-f9a3-1bf1-067e-8cc7935ba861,5caadeaf-f9a3-1bf1-36f8-3232fe8ef58e,735985000,Diabetes self management plan (record artifact),714628002,Prediabetes (finding)
+5caadeaf-f9a3-1bf1-4838-31dc1d0441be,2003-01-24,2003-07-05,5caadeaf-f9a3-1bf1-067e-8cc7935ba861,5caadeaf-f9a3-1bf1-c588-cc5e6cdc08b8,53950000,Respiratory therapy (procedure),,
+e77be051-2eb6-1943-682a-ea7786bf8dc5,2018-05-04,2020-05-16,e77be051-2eb6-1943-973d-af96421d5cb3,e77be051-2eb6-1943-be8f-a7c33731715a,53950000,Respiratory therapy (procedure),,
+e77be051-2eb6-1943-5018-566921e99eba,2020-05-16,,e77be051-2eb6-1943-973d-af96421d5cb3,e77be051-2eb6-1943-463f-a45b8554c1c4,443402002,Lifestyle education regarding hypertension (procedure),59621000,Essential hypertension (disorder)
+e77be051-2eb6-1943-fc8d-bd2c91a091f9,2021-07-31,2021-09-12,e77be051-2eb6-1943-973d-af96421d5cb3,e77be051-2eb6-1943-57c7-7d2fd2dd2707,208748005,Open dislocation of jaw (disorder),81629009,Traumatic dislocation of temporomandibular joint (disorder)
+5c8d8410-51ff-9610-f9f1-612902079790,1972-08-13,,5c8d8410-51ff-9610-46c8-c43eef37ab58,5c8d8410-51ff-9610-20c1-3a9ed022d4e6,699728000,Asthma self management (regime/therapy),233678006,Childhood asthma (disorder)
+5c8d8410-51ff-9610-caef-1c41f8c969f7,2005-03-31,,5c8d8410-51ff-9610-46c8-c43eef37ab58,5c8d8410-51ff-9610-0e9c-3888cef98963,443402002,Lifestyle education regarding hypertension (procedure),59621000,Essential hypertension (disorder)
+5c8d8410-51ff-9610-9469-1e49d8232e59,2014-03-25,,5c8d8410-51ff-9610-46c8-c43eef37ab58,5c8d8410-51ff-9610-746a-6de6d490d8b3,276239002,Therapy (regime/therapy),,
+5c8d8410-51ff-9610-a5d0-a36416167afd,2016-08-15,2016-08-31,5c8d8410-51ff-9610-46c8-c43eef37ab58,5c8d8410-51ff-9610-1fe1-96f0d3d401c9,53950000,Respiratory therapy (procedure),,

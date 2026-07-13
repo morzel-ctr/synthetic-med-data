@@ -1,0 +1,19 @@
+{
+  "runID": "95134e03-47a3-4e18-b6d7-f7224785d50a",
+  "seed": 12348,
+  "clinicianSeed": 12348,
+  "referenceTime": "20260713",
+  "endTime": "20260713",
+  "version": "v3.4.0-18-ga07a65555\n",
+  "patientCount": 2,
+  "providerCount": 1235,
+  "payerCount": 9,
+  "javaVersion": "21.0.11",
+  "generate.thread_pool_size": 1,
+  "generatorThreads": 1,
+  "runStartTime": "2026-07-13T10:13:07Z",
+  "runTimeInSeconds": 11,
+  "exporter.years_of_history": "10",
+  "state": "Washington",
+  "modules": "*"
+}
