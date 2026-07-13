@@ -1,7 +1,7 @@
 [project]
 name = "synthetic-med-data"
 version = "0.1.0"
-description = "Add your description here"
+description = "Synthetic patient medical records: Synthea batches, EHR-style documents, and scan-look outputs for AI testing"
 readme = "README.md"
 authors = [
     { name = "Milosz Orzel", email = "milosz.orzel@castoredc.com" }
