@@ -32,6 +32,18 @@ uv run python -m synthetic_med_data.lab_report generated/batch_001/fhir -o gener
 uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o generated/batch_001/html/notes
 ```
 
+## Scan-look PNGs
+
+`png/reports/`, `png/lab/` and `png/notes/` mirror the HTML folders as grayscale PNG pages that look like scanned documents (US Letter pagination, slight per-document rotation, paper texture, softened contrast). One PNG per page, named `<doc>_page_NN.png` — 119 pages total, ~180 KB per page (120 DPI, 16 gray levels). Lab scans are capped at 3 pages per patient; when pages are omitted, the last page carries a stamped notice ("SCAN LIMITED TO 3 OF N PAGES - REMAINING RESULTS NOT INCLUDED"). Deterministic: rotation and texture derive from hashes, so re-running reproduces identical bytes.
+
+Regenerate with (requires Chrome/Chromium and poppler-utils):
+
+```bash
+uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/reports -o generated/batch_001/png/reports
+uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/lab -o generated/batch_001/png/lab --max-pages 3
+uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/notes -o generated/batch_001/png/notes
+```
+
 ## How it was created
 
 From the repository root:
