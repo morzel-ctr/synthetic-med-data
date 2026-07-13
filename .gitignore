@@ -12,6 +12,9 @@ build/
 .pytest_cache/
 .ruff_cache/
 
+# Synthea JAR (fetched via scripts/get-synthea.sh)
+tools/synthea/*.jar
+
 # Editors
 .idea/
 .vscode/
