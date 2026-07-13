@@ -69,13 +69,15 @@ One Synthea run per state (Massachusetts/California/Texas/Washington, 3/3/2/2 li
 
 ```bash
 uv run python -m synthetic_med_data.ehr_report    generated/batch_001/fhir -o generated/batch_001/html/reports
+uv run python -m synthetic_med_data.ehr_summary   generated/batch_001/fhir -o generated/batch_001/html/reports
 uv run python -m synthetic_med_data.lab_report    generated/batch_001/fhir -o generated/batch_001/html/lab
 uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o generated/batch_001/html/notes
 ```
 
 | Type | Suffix | Contents |
 |------|--------|----------|
-| Chart summary | `_report_type_01` | EHR-export style: demographics, problem list, medications, immunizations, vitals, labs, procedures, encounters |
+| Chart summary | `_report_type_01` | EHR-export style tables: demographics, problem list, medications, immunizations, vitals, labs, procedures, encounters |
+| Patient summary | `_report_type_02` | Free-form blocks: bulleted conditions/medications/procedures, inline vitals chips, humanized RxNorm pack names — no tables |
 | Lab report | `_lab_type_01` | Clinical-laboratory printout: panels with H/L flags against standard adult reference intervals (Synthea exports no ranges) |
 | Progress note | `_note_type_01` | Two free-text paragraphs (active problems, recent procedures) with PHI-style identifiers deliberately woven in for de-identification testing |
 
