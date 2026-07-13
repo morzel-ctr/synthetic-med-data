@@ -44,6 +44,18 @@ uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/lab -o g
 uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/notes -o generated/batch_001/png/notes
 ```
 
+## Scan PDFs
+
+`scans_pdf/reports/`, `scans_pdf/lab/` and `scans_pdf/notes/` combine each document's PNG pages into a single PDF (one per patient per type, 39 total, US Letter, grayscale JPEG page streams like real scanner output). Assembled with Pillow only (MIT-CMU license — safe for commercial closed-source use). Byte-deterministic: PDF timestamps are pinned to the batch reference date.
+
+Regenerate with:
+
+```bash
+uv run python -m synthetic_med_data.scan_pdf generated/batch_001/png/reports -o generated/batch_001/scans_pdf/reports
+uv run python -m synthetic_med_data.scan_pdf generated/batch_001/png/lab -o generated/batch_001/scans_pdf/lab
+uv run python -m synthetic_med_data.scan_pdf generated/batch_001/png/notes -o generated/batch_001/scans_pdf/notes
+```
+
 ## How it was created
 
 From the repository root:
