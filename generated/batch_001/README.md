@@ -14,6 +14,24 @@ The **same records are exported in two formats**:
 
 Note: `payers.csv`, `organizations.csv` and `providers.csv` are run-level reference tables, so they contain one row-set per state run (e.g. each payer appears 4× with per-run statistics). All patient-level clinical files merge cleanly with globally unique IDs.
 
+## HTML documents
+
+Human-readable documents derived from the FHIR bundles (one per patient per type, all carrying a red SYNTHETIC DATA banner and a diagonal watermark):
+
+| Folder | Document | Generator |
+|--------|----------|-----------|
+| `html/reports/` | `*_report_type_01.html` — EHR chart-summary export (demographics, problem list, medications, vitals, labs, procedures, encounters) | `synthetic_med_data.ehr_report` |
+| `html/lab/` | `*_lab_type_01.html` — clinical laboratory printout (panels with H/L flags against standard adult reference intervals) | `synthetic_med_data.lab_report` |
+| `html/notes/` | `*_note_type_01.html` — free-text progress note (two prose paragraphs: active problems, recent procedures) with PHI-style identifiers woven in for de-identification testing | `synthetic_med_data.clinical_note` |
+
+Regenerate with:
+
+```bash
+uv run python -m synthetic_med_data.ehr_report generated/batch_001/fhir -o generated/batch_001/html/reports
+uv run python -m synthetic_med_data.lab_report generated/batch_001/fhir -o generated/batch_001/html/lab
+uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o generated/batch_001/html/notes
+```
+
 ## How it was created
 
 From the repository root:
