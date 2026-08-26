@@ -35,7 +35,7 @@ MEDICATION = {
     "id": "med-1",
     "status": "active",
     "medicationCodeableConcept": {"text": "lisinopril 10 MG Oral Tablet"},
-    "authoredOn": "2023-01-15T09:00:00+01:00",
+    "authoredOn": "2020-01-15T09:00:00+01:00",
 }
 
 ALLERGY = {
@@ -68,15 +68,26 @@ FULL_BUNDLE = wrap(PATIENT, CONDITION, MEDICATION, ALLERGY, SMOKING)
 ANCHOR = date(2026, 8, 26)
 
 
+def chart_of_kind(brief: bool):
+    """First occurrence whose chart matches the wanted kind."""
+    for occurrence in range(1, 12):
+        data = emr_data(FULL_BUNDLE, today=ANCHOR, occurrence=occurrence)
+        if data.brief == brief:
+            return data
+    raise AssertionError(f"no {'brief' if brief else 'full'} chart found")
+
+
 def test_marks_synthetic_data_on_every_page() -> None:
-    html = render_emr(emr_data(FULL_BUNDLE, today=ANCHOR))
+    data = emr_data(FULL_BUNDLE, today=ANCHOR)
+    html = render_emr(data)
     assert "SYNTHETIC DATA" in html
-    assert html.count('class="watermark"') == 3  # one per page
-    assert html.count('class="sheet') == 3
+    sheets = html.count('class="sheet')
+    assert sheets == (2 if data.brief else 3)
+    assert html.count('class="watermark"') == sheets  # one per page
 
 
 def test_all_emr_sections_present() -> None:
-    html = render_emr(emr_data(FULL_BUNDLE, today=ANCHOR))
+    html = render_emr(chart_of_kind(brief=False))
     for heading in (
         "Problem List",
         "Chief Complaint",
@@ -105,6 +116,32 @@ def test_all_emr_sections_present() -> None:
         "Ocular Medications",
     ):
         assert heading in html, heading
+
+
+def test_brief_chart_skips_dilated_exam_sections() -> None:
+    html = render_emr(chart_of_kind(brief=True))
+    assert html.count('class="sheet') == 2
+    for absent in ("Fundus", "C/D Ratio", "Gonio Drawing", "Cup to Discs"):
+        assert absent not in html, absent
+    for present in ("Assessment", "Plan", "Ocular Medications", "Slit Lamp Exam"):
+        assert present in html, present
+
+
+def test_chart_kind_and_narrative_vary_between_visits() -> None:
+    charts = [emr_data(FULL_BUNDLE, today=ANCHOR, occurrence=k) for k in range(1, 12)]
+    assert {c.brief for c in charts} == {True, False}
+    assert len({c.hpi for c in charts}) > 1
+    assert len({c.chief_complaint for c in charts}) > 1
+
+
+def test_header_labels_stay_inline_with_values() -> None:
+    # label+value pairs are wrapped in nowrap spans so "Age" can never break
+    # away from its value
+    for masked in (False, True):
+        html = render_emr(emr_data(FULL_BUNDLE, today=ANCHOR), masked=masked)
+        assert '<span class="pair pad"><span class="l">Age</span>' in html
+        assert '<span class="pair pad"><span class="l">Birthdate</span>' in html
+        assert '<span class="pair"><span class="l">Service Date</span>' in html
 
 
 def test_no_mock_chart_marker() -> None:
@@ -160,6 +197,89 @@ def test_medical_history_rows_are_categorized() -> None:
     assert "risk activity involvement" not in by_name  # social rows capped at 2
     html = render_emr(emr_data(bundle, today=ANCHOR))
     assert "Social history non-contributory" not in html  # real social rows exist
+
+
+def test_injuries_are_categorized_as_trauma() -> None:
+    bundle = wrap(
+        PATIENT,
+        condition("Fracture of bone (disorder)", "2018-04-02T09:00:00+01:00", "t1"),
+        condition("Concussion injury of brain (disorder)", "2016-05-03T09:00:00+01:00", "t2"),
+        condition("Whiplash injury to neck (disorder)", "2015-06-04T09:00:00+01:00", "t3"),
+        condition("Essential hypertension (disorder)", "2019-04-02T09:00:00+01:00", "t4"),
+    )
+    rows = emr_data(bundle, today=ANCHOR).medical_history
+    by_name = {name: kind for _, kind, name, _ in rows}
+    assert by_name["fracture of bone"] == "Trauma"
+    assert by_name["concussion injury of brain"] == "Trauma"
+    assert by_name["essential hypertension"] == "Illness"
+    assert "whiplash injury to neck" not in by_name  # trauma rows capped at 2 newest
+    html = render_emr(emr_data(bundle, today=ANCHOR))
+    assert "No known trauma" not in html  # real trauma rows replace the fallback
+
+
+def test_no_trauma_fallback_row() -> None:
+    html = render_emr(emr_data(wrap(PATIENT, CONDITION), today=ANCHOR))
+    assert "No known trauma" in html
+
+
+def test_clinical_lists_respect_service_date() -> None:
+    # entries dated after the visit must not appear on the chart
+    future_condition = condition("Fracture of bone (disorder)", "2099-01-01T09:00:00+01:00", "cf")
+    future_med = dict(MEDICATION, id="med-f", authoredOn="2099-01-01T09:00:00+01:00")
+    future_med = {**future_med, "medicationCodeableConcept": {"text": "futurol 5 MG Tablet"}}
+    future_smoke = {**SMOKING, "id": "obs-f", "effectiveDateTime": "2099-01-01T09:00:00+01:00"}
+    bundle = wrap(PATIENT, future_condition, future_med, future_smoke)
+    data = emr_data(bundle, today=ANCHOR)
+    assert all(name != "fracture of bone" for _, _, name, _ in data.medical_history)
+    assert "futurol 5 MG Tablet" not in data.systemic_meds
+    assert data.smoking == "Smoking history not on file"
+
+
+def test_diagnosis_constant_across_visits() -> None:
+    codes = {emr_data(FULL_BUNDLE, today=ANCHOR, occurrence=k).problem[0] for k in (1, 2, 3)}
+    assert len(codes) == 1
+
+
+def test_problem_list_date_stable_and_not_after_service() -> None:
+    charts = [emr_data(FULL_BUNDLE, today=ANCHOR, occurrence=k) for k in (1, 2, 3)]
+    assert len({c.problem_date for c in charts}) == 1
+    for c in charts:
+        month, day, year = (int(x) for x in c.problem_date.split("/"))
+        assert date(2000 + year, month, day) <= date.fromisoformat(c.service_date_iso)
+
+
+def test_plan_meds_line_reflects_allergies() -> None:
+    with_allergy = render_emr(emr_data(FULL_BUNDLE, today=ANCHOR))
+    assert "Meds: allergies - Penicillin V" in with_allergy
+    without = render_emr(emr_data(wrap(PATIENT), today=ANCHOR))
+    assert "Meds: no allergies" in without
+
+
+def test_allergies_prettified_and_markers_dropped() -> None:
+    bundle = wrap(
+        PATIENT,
+        {"resourceType": "AllergyIntolerance", "id": "a1", "code": {"text": "Latex (substance)"}},
+        {"resourceType": "AllergyIntolerance", "id": "a2", "code": {"text": "Mold (organism)"}},
+        {
+            "resourceType": "AllergyIntolerance",
+            "id": "a3",
+            "code": {"text": "Allergic disposition (finding)"},
+        },
+    )
+    data = emr_data(bundle, today=ANCHOR)
+    assert data.allergies == ["Latex", "Mold"]
+
+
+def test_systemic_meds_drop_nda_catalog_prefix() -> None:
+    med = {
+        "resourceType": "MedicationRequest",
+        "id": "med-nda",
+        "status": "active",
+        "medicationCodeableConcept": {"text": "NDA020800 0.3 ML Epinephrine 1 MG/ML Auto-Injector"},
+        "authoredOn": "2023-01-15T09:00:00+01:00",
+    }
+    data = emr_data(wrap(PATIENT, med), today=ANCHOR)
+    assert data.systemic_meds == ["0.3 ML Epinephrine 1 MG/ML Auto-Injector"]
 
 
 def test_empty_bundle_falls_back_to_no_findings() -> None:

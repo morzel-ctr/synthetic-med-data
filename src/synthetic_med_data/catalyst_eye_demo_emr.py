@@ -15,6 +15,7 @@ values seeded from hashes.
 import argparse
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from html import escape
@@ -60,6 +61,14 @@ METHOD_LABELS = {
 
 VA_POOL = ("20/20", "20/20", "20/25", "20/25", "20/30", "20/40")
 
+# Why the patient came in outside the schedule; drives the narrative text.
+VISIT_REASONS = (
+    "an elevated IOP reading at the previous visit",
+    "a sensation of pressure in the study eye",
+    "mild ocular discomfort",
+    "a medication tolerability check",
+)
+
 # (ICD-10, diagnosis, SNOMED CT code, SNOMED text, comment); which one a
 # participant gets depends on whether they are on IOP-lowering drops.
 DX_TREATED = (
@@ -67,7 +76,7 @@ DX_TREATED = (
     "Primary open-angle glaucoma, bilateral, mild stage",
     "77075001",
     "Chronic simple glaucoma (disorder)",
-    "POAG, on treatment",
+    "POAG, established",
 )
 DX_UNTREATED = (
     (
@@ -124,6 +133,8 @@ class EmrData:
     tmax_os: str = "20"
     cd: str = "0.5"
     pachy: str = "540/540"
+    problem_date: str = ""  # stable diagnosis entry date (study start)
+    brief: bool = False  # undilated pressure-check chart (2 pages)
     participant_number: str = ""  # study number a coordinator jots on page 1
 
 
@@ -162,11 +173,12 @@ def age_years(birth: str, reference: date) -> int:
     return years
 
 
-def smoking_status(resources: dict[str, list[Resource]]) -> str:
+def smoking_status(resources: dict[str, list[Resource]], service_iso: str) -> str:
     observations = [
         o
         for o in resources.get("Observation", [])
         if any(c.get("code") == "72166-2" for c in o.get("code", {}).get("coding", []))
+        and o.get("effectiveDateTime", "")[:10] <= service_iso
     ]
     if not observations:
         return "Smoking history not on file"
@@ -176,6 +188,23 @@ def smoking_status(resources: dict[str, list[Resource]]) -> str:
     text = prettify(concept_text(value))
     return f"{text} / {code}" if code else text
 
+
+# Injury conditions belong under Trauma in the medical history, even though
+# Synthea tags them "(disorder)" like illnesses.
+TRAUMA_HINTS = (
+    "fracture",
+    "injury",
+    "concussion",
+    "laceration",
+    "sprain",
+    "whiplash",
+    "burn",
+    "wound",
+    "dislocation",
+    "contusion",
+    "subluxation",
+    "trauma",
+)
 
 # Synthea condition names that are social determinants rather than illnesses
 # (they usually carry a "(finding)" or "(situation)" semantic tag).
@@ -196,10 +225,13 @@ SOCIAL_HINTS = (
 
 
 def condition_category(raw_name: str) -> str | None:
-    """Medical-history row type for a Synthea condition, or None to skip it."""
+    """Medical-history row type for a Synthea condition, or None to skip it:
+    injuries are Trauma, social determinants Social, the rest Illness."""
     lowered = raw_name.lower()
     if "medication review" in lowered:
         return None  # administrative situation, not patient history
+    if any(hint in lowered for hint in TRAUMA_HINTS):
+        return "Trauma"
     if lowered.endswith("(disorder)"):
         return "Illness"
     if lowered.endswith("(situation)") or any(hint in lowered for hint in SOCIAL_HINTS):
@@ -207,14 +239,24 @@ def condition_category(raw_name: str) -> str | None:
     return "Illness"
 
 
-def condition_rows(resources: dict[str, list[Resource]]) -> list[tuple[str, str, str, str]]:
+def condition_rows(
+    resources: dict[str, list[Resource]], service_iso: str
+) -> list[tuple[str, str, str, str]]:
     conditions = sorted(
-        resources.get("Condition", []),
+        (
+            c
+            for c in resources.get("Condition", [])
+            if c.get("onsetDateTime", "")[:10] <= service_iso
+        ),
         key=lambda c: c.get("onsetDateTime", ""),
         reverse=True,
     )
-    illnesses: list[tuple[str, str, str, str]] = []
-    socials: list[tuple[str, str, str, str]] = []
+    buckets: dict[str, list[tuple[str, str, str, str]]] = {
+        "Illness": [],
+        "Trauma": [],
+        "Social": [],
+    }
+    caps = {"Illness": 4, "Trauma": 2, "Social": 2}
     seen: set[str] = set()
     for condition in conditions:
         raw = concept_text(condition.get("code"))
@@ -226,27 +268,52 @@ def condition_rows(resources: dict[str, list[Resource]]) -> list[tuple[str, str,
         onset = condition.get("onsetDateTime", "")[:10].replace("-", "/")
         codings = condition.get("clinicalStatus", {}).get("coding", [])
         status = "Active" if codings and codings[0].get("code") == "active" else "Resolved"
-        bucket, cap = (illnesses, 4) if category == "Illness" else (socials, 2)
-        if len(bucket) < cap:
-            bucket.append((onset, category, name, status))
-    # at most 5 rows in total so page 1 keeps its budget
-    return illnesses[: 5 - len(socials)] + socials
+        if len(buckets[category]) < caps[category]:
+            buckets[category].append((onset, category, name, status))
+    # page-1 budget: derived rows plus the "No known ..." fallbacks for empty
+    # categories must not exceed 5 rows in total
+    traumas, socials = buckets["Trauma"], buckets["Social"]
+    fallbacks = (not traumas) + (not socials)
+    allowed_illness = 5 - len(traumas) - len(socials) - fallbacks
+    illnesses = buckets["Illness"][: max(1, allowed_illness)] if buckets["Illness"] else []
+    return illnesses + traumas + socials
 
 
-def active_medications(resources: dict[str, list[Resource]]) -> list[str]:
+def active_medications(
+    resources: dict[str, list[Resource]], service_iso: str, cap: int = 4
+) -> list[str]:
     requests = sorted(
-        (m for m in resources.get("MedicationRequest", []) if m.get("status") == "active"),
+        (
+            m
+            for m in resources.get("MedicationRequest", [])
+            if m.get("status") == "active" and m.get("authoredOn", "")[:10] <= service_iso
+        ),
         key=lambda m: m.get("authoredOn", ""),
         reverse=True,
     )
     meds = []
     for request in requests:
         name = concept_text(request.get("medicationCodeableConcept"))
+        name = re.sub(r"^NDA\d+\s+", "", name)  # Synthea catalog artifact
         if name and name not in meds:
             meds.append(name)
-        if len(meds) == 4:
+        if len(meds) == cap:
             break
     return meds
+
+
+def allergy_list(resources: dict[str, list[Resource]]) -> list[str]:
+    names = []
+    for allergy in resources.get("AllergyIntolerance", []):
+        raw = concept_text(allergy.get("code"))
+        if "allergic disposition" in raw.lower():
+            continue  # marker resource, not an allergen
+        name = prettify(raw)
+        if name:
+            names.append(name[:1].upper() + name[1:])
+        if len(names) == 3:
+            break
+    return names
 
 
 def emr_data(
@@ -261,6 +328,15 @@ def emr_data(
     pid = str(patient["id"])
     paper = form_data(bundle, today=today, visit="Unscheduled", occurrence=occurrence)
     _, service = visit_timeline(pid, today, "Unscheduled", occurrence)
+    service_iso = service.isoformat()
+    _, study_start = visit_timeline(pid, today, "Preoperative")
+    # the diagnosis is a property of the patient, not of the visit: derive it
+    # from their treatment status at the first unscheduled visit
+    first_paper = (
+        paper
+        if occurrence == 1
+        else form_data(bundle, today=today, visit="Unscheduled", occurrence=1)
+    )
 
     pdigest = hashlib.sha256(f"emr:{pid}".encode()).digest()
     sdigest = hashlib.sha256(f"emr:{pid}:{occurrence}".encode()).digest()
@@ -285,13 +361,29 @@ def emr_data(
     parts = provider.split(",")[0].split()
     provider_initials = parts[0][0] + parts[-1][0]
 
-    problem = DX_TREATED if paper.medications else DX_UNTREATED[pdigest[1] % 2]
+    problem = DX_TREATED if first_paper.medications else DX_UNTREATED[pdigest[1] % 2]
     drops = (
         "Currently using " + ", ".join(paper.medications) + " in the study eye."
         if paper.medications
         else "Not currently using any IOP-lowering drops."
     )
     eye_name = "right" if paper.study_eye == "OD" else "left"
+    reason = VISIT_REASONS[sdigest[14] % len(VISIT_REASONS)]
+    complaint_tail = (
+        "presents for an unscheduled IOP check."
+        if sdigest[15] % 2
+        else f"presents with {reason}; an unscheduled IOP check was performed."
+    )
+    hpi_variants = (
+        f"Pt is here for an unscheduled IOP check of the {eye_name} (study) eye. {drops}",
+        f"Pt is here for an unscheduled IOP check of the {eye_name} (study) eye. "
+        f"{drops} No prior glaucoma surgeries. Denies vision changes, pain, "
+        f"flashes or floaters.",
+        f"Pt reports {reason} over the past week. An unscheduled IOP check of the "
+        f"{eye_name} (study) eye was performed. {drops} No photophobia, redness, or "
+        f"discharge. Denies vision changes, flashes or floaters. Compliance with the "
+        f"study medication schedule was reviewed with the patient.",
+    )
 
     return EmrData(
         account=str(10000 + int.from_bytes(pdigest[2:4], "big") % 90000),
@@ -313,20 +405,15 @@ def emr_data(
         problem=problem,
         chief_complaint=(
             f"is a {age} year old {'female' if sex == 'F' else 'male'} who is an "
-            f"established patient and presents for an unscheduled IOP check."
+            f"established patient and {complaint_tail}"
         ),
-        hpi=(
-            f"Pt is here for an unscheduled IOP check of the {eye_name} (study) eye. "
-            f"{drops} No prior glaucoma surgeries. Denies vision changes, pain, "
-            f"flashes or floaters."
-        ),
-        medical_history=condition_rows(resources),
-        smoking=smoking_status(resources),
+        hpi=hpi_variants[sdigest[13] % len(hpi_variants)],
+        brief=sdigest[12] % 2 == 0,
+        medical_history=condition_rows(resources, service_iso),
+        smoking=smoking_status(resources, service_iso),
         ocular_meds=list(paper.medications),
-        systemic_meds=active_medications(resources),
-        allergies=[
-            concept_text(a.get("code")) for a in resources.get("AllergyIntolerance", [])[:3]
-        ],
+        systemic_meds=active_medications(resources, service_iso, cap=2 + sdigest[16] % 3),
+        allergies=allergy_list(resources),
         va_od=VA_POOL[pdigest[4] % len(VA_POOL)],
         va_os=VA_POOL[pdigest[5] % len(VA_POOL)],
         iop_od=f"{iop_od:g}",
@@ -337,6 +424,7 @@ def emr_data(
         tmax_os=str(tmax_os),
         cd=f"0.{3 + pdigest[6] % 6}",
         pachy=f"{500 + pdigest[7] % 70}/{500 + pdigest[8] % 70}",
+        problem_date=short_date(study_start),
         participant_number=participant_number,
     )
 
@@ -427,20 +515,42 @@ def render_emr(data: EmrData, masked: bool = False) -> str:
         (timeline_date, "Trauma", "No Known Ocular Trauma", "Active", entered),
         (timeline_date, "Procedure", "No Known Ocular Procedures", "Active", entered),
     ]
-    medical_rows = [
-        (onset.replace("-", "/"), kind, name, status, entered)
-        for onset, kind, name, status in data.medical_history
-    ]
-    if not any(kind == "Illness" for _, kind, _, _ in data.medical_history):
-        medical_rows.insert(0, (timeline_date, "Illness", "No known illnesses", "Active", entered))
-    if not any(kind == "Social" for _, kind, _, _ in data.medical_history):
-        medical_rows.append(
-            (timeline_date, "Social", "Social history non-contributory", "Active", entered)
-        )
+    fallbacks = {
+        "Illness": "No known illnesses",
+        "Trauma": "No known trauma",
+        "Social": "Social history non-contributory",
+    }
+    medical_rows = []
+    for kind, fallback in fallbacks.items():
+        typed = [
+            (onset.replace("-", "/"), k, name, status, entered)
+            for onset, k, name, status in data.medical_history
+            if k == kind
+        ]
+        medical_rows.extend(typed or [(timeline_date, kind, fallback, "Active", entered)])
 
     ocular_meds = data.ocular_meds
     allergy_text = ", ".join(data.allergies) if data.allergies else "No Known Drug Allergy"
-    meds_line = ", ".join(ocular_meds) if ocular_meds else "no allergies"
+    meds_line = f"allergies - {allergy_text}" if data.allergies else "no allergies"
+    if data.brief:
+        plan_tests = ""
+        plan_education = (
+            "<p>IOP reviewed against baseline; no change in management indicated today. "
+            "Dilated examination deferred &ndash; not indicated for this visit.</p>"
+        )
+    else:
+        plan_tests = (
+            f"<br>\nOCT: {escape(data.service_date)}<br>\n"
+            f"HVF: {escape(data.service_date)}<br>\n"
+            f"Gonio: {escape(data.service_date)}<br>\n"
+            f"Fundus: {escape(data.service_date)}"
+        )
+        plan_education = (
+            "<p>Patient educated about glaucoma and the importance of follow up. Glaucoma "
+            "is a progressive disease and the patient is at risk without continued follow "
+            "up. HVF and OCT RNFL are reassuring today.<br>\n"
+            "Recommend continuing the current management per study protocol.</p>"
+        )
 
     handnote = ""
     if data.participant_number:
@@ -458,10 +568,10 @@ def render_emr(data: EmrData, masked: bool = False) -> str:
 {banner_html()}
 <div class="acct">{handnote}
 <div class="acct-left">
-<div><span class="l">Account</span> <b>{mask(data.account, masked)}</b>
-<span class="l pad">Birthdate</span> <b>{escape(data.dob)}</b>
-<span class="l pad">Age</span> <b>{escape(data.age_sex)}</b></div>
-<div><span class="l">Phone</span> <b>{mask(data.phone, masked)}</b></div>
+<div><span class="pair"><span class="l">Account</span> <b>{mask(data.account, masked)}</b></span>
+<span class="pair pad"><span class="l">Birthdate</span> <b>{escape(data.dob)}</b></span>
+<span class="pair pad"><span class="l">Age</span> <b>{escape(data.age_sex)}</b></span></div>
+<div><span class="pair"><span class="l">Phone</span> <b>{mask(data.phone, masked)}</b></span></div>
 <div class="refdoc">Referring Doctor</div>
 </div>
 <div class="acct-mid"><b>{mask(data.address_line, masked)}</b><br>
@@ -469,12 +579,13 @@ def render_emr(data: EmrData, masked: bool = False) -> str:
 <div class="acct-right">
 <div><span class="l">Phone</span> <b>{CLINIC_PHONE}</b></div>
 <div><span class="l">Fax</span> <b>{CLINIC_FAX}</b></div>
-<div><span class="l">Service Date</span> <b>{escape(data.service_date)}</b>
-<span class="l pad">Page</span> <b>1</b></div>
+<div><span class="pair"><span class="l">Service Date</span>
+<b>{escape(data.service_date)}</b></span>
+<span class="pair pad"><span class="l">Page</span> <b>1</b></span></div>
 </div>
 </div>
 {heading("Problem List")}
-<p>Date: {escape(service_short)} &nbsp;Age Of Onset: &nbsp; Provider:
+<p>Date: {escape(data.problem_date)} &nbsp;Age Of Onset: &nbsp; Provider:
 {escape(data.provider_initials)} &nbsp;ICD9: &nbsp; ICD10: {escape(icd10)}
 {escape(dx_text)} &nbsp;SNOMED CT: {escape(snomed)}<br>
 {escape(snomed_text)} &nbsp;Location: OU &nbsp;Status: Active &nbsp;Health Status: &nbsp;
@@ -512,8 +623,7 @@ Comments: {escape(comment)}</p>
 <div class="medrow"><div><b>Dominant Eye:</b></div><div><b>Hand</b></div></div>
 """
 
-    page2 = f"""
-{page_header(data, 2, masked)}
+    exam_block = f"""
 <div class="va-block">
 <div><span class="l">Type</span> &nbsp;<b>Visual Acuity</b>
 <span class="l pad">Method</span> &nbsp;<b>Snellen</b></div>
@@ -592,14 +702,16 @@ OS <span class="box">{escape(data.tmax_os)}</span>
         )
     }
 </table>
+"""
+
+    gonio_block = f"""
 {heading("Gonio Drawing")}
 <div class="gonio-note">OD: CB, 1+ pigment &nbsp;OS: CB, 1+ pigment</div>
 <div class="gonio"><div><div class="glabel">OD</div>{GONIO_SVG}</div>
 <div><div class="glabel">OS</div>{GONIO_SVG}</div></div>
 """
 
-    page3 = f"""
-{page_header(data, 3, masked)}
+    fundus_block = f"""
 {heading("Fundus")}
 <table class="exam"><tr class="th"><td></td><td>OD</td><td>OS</td></tr>
 {
@@ -636,6 +748,9 @@ OS <span class="box">{escape(data.tmax_os)}</span>
 <td>{escape(data.cd)}</td><td>{escape(data.cd)}</td><td>{escape(data.cd)}</td>
 <td>{escape(data.reviewer)}</td><td></td></tr>
 </table>
+"""
+
+    assess_block = f"""
 {heading("Assessment")}
 <table class="assess"><tr class="th"><td>Seq</td><td>ICD9</td><td>Diagnosis</td><td>SNOMEDCT</td>
 <td>ICD10</td><td>Location</td><td>Provider</td><td>Status</td><td>Comments</td></tr>
@@ -654,15 +769,8 @@ Hx trauma: no<br>
 Steroid responder: unknown<br>
 Meds: {escape(meds_line)}<br>
 Tmax: {escape(data.tmax_od)}/{escape(data.tmax_os)}<br>
-Pachy: {escape(data.pachy)}<br>
-OCT: {escape(data.service_date)}<br>
-HVF: {escape(data.service_date)}<br>
-Gonio: {escape(data.service_date)}<br>
-Fundus: {escape(data.service_date)}</p>
-<p>Patient educated about glaucoma and the importance of follow up. Glaucoma is a progressive
-disease and the patient is at risk without continued follow up. HVF and OCT RNFL are
-reassuring today.<br>
-Recommend continuing the current management per study protocol.</p>
+Pachy: {escape(data.pachy)}{plan_tests}</p>
+{plan_education}
 <p>2. &nbsp;Return for the next scheduled study visit for IOP check with
 Dr. {escape(data.provider.split(",")[0])}.</p>
 </div></div>
@@ -670,9 +778,18 @@ Dr. {escape(data.provider.split(",")[0])}.</p>
 <p>{escape(", ".join(ocular_meds)) if ocular_meds else "No Meds"}</p>
 """
 
+    if data.brief:
+        # undilated pressure-check chart: no gonio drawings, fundus, or C/D
+        pages = [page1, page_header(data, 2, masked) + exam_block + assess_block]
+    else:
+        pages = [
+            page1,
+            page_header(data, 2, masked) + exam_block + gonio_block,
+            page_header(data, 3, masked) + fundus_block + assess_block,
+        ]
     sheets = "".join(
         f'<div class="sheet">{WATERMARK_HTML}<div class="content">{body}</div></div>'
-        for body in (page1, page2, page3)
+        for body in pages
     )
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -709,6 +826,8 @@ STYLE = """
           text-align: center; margin: 0 0 5px; letter-spacing: .02em; }
   p { margin: 1px 0 4px; }
   .l { color: #333; font-size: 10.5px; }
+  .pair { white-space: nowrap; }
+  .pair.pad { margin-left: 22px; }
   .pad { margin-left: 22px; }
 
   .acct { display: flex; border: 1.5px solid #000; padding: 6px 12px 3px; gap: 12px;
