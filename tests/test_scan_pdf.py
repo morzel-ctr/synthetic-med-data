@@ -6,7 +6,11 @@ from synthetic_med_data.scan_pdf import group_pages, pages_to_pdf
 
 
 def make_page(path: Path, shade: int) -> None:
-    Image.new("L", (850, 1100), shade).quantize(16).save(path, optimize=True)
+    image = Image.new("L", (850, 1100), shade)
+    for x in range(0, 850, 7):  # texture so JPEG quality affects size
+        for y in range(0, 1100, 5):
+            image.putpixel((x, y), (shade + x + y) % 256)
+    image.quantize(16).save(path, optimize=True)
 
 
 def make_scan_dir(tmp_path: Path) -> Path:
@@ -35,6 +39,14 @@ def test_pages_to_pdf_writes_one_pdf_page_per_image(tmp_path: Path) -> None:
     data = pdf.read_bytes()
     assert data.startswith(b"%PDF")
     assert data.count(b"/Type /Page\n") == 2
+
+
+def test_pages_to_pdf_honors_jpeg_quality(tmp_path: Path) -> None:
+    groups = group_pages(make_scan_dir(tmp_path))
+    default, lower = tmp_path / "q_default.pdf", tmp_path / "q_low.pdf"
+    pages_to_pdf(groups["Bo_Smith_lab_type_01"], default)
+    pages_to_pdf(groups["Bo_Smith_lab_type_01"], lower, quality=40)
+    assert lower.stat().st_size < default.stat().st_size
 
 
 def test_pdf_output_is_deterministic(tmp_path: Path) -> None:

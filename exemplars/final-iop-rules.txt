@@ -1,0 +1,10 @@
+Rules for Final IOP for Visit (mmHg):
+
+1. Use only Goldmann IOP(s) if available at that visit.
+2. If not, use Tono-Pen IOPs only. If Tono-Pen not available, use iCare only. If iCare not available, use Non-Contact
+Then,
+If there are 2 IOPs, take the mean.
+If there are >2 IOPs,
+  1. Calculate the median
+  2. Discard any reading >2mmHg away from the median in either direction
+  3. Average the remaining values

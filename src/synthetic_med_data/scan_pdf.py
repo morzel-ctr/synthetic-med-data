@@ -32,10 +32,13 @@ def group_pages(png_dir: Path) -> dict[str, list[Path]]:
     return groups
 
 
-def pages_to_pdf(pages: list[Path], output: Path, dpi: int = DEFAULT_DPI) -> None:
+def pages_to_pdf(
+    pages: list[Path], output: Path, dpi: int = DEFAULT_DPI, quality: int | None = None
+) -> None:
     # Grayscale "L" pages embed as JPEG streams (DCTDecode) — like real scanner
     # PDFs and an order of magnitude smaller than Pillow's raw-flate palette path.
     images = [Image.open(p).convert("L") for p in pages]
+    encoder_options = {"quality": quality} if quality is not None else {}
     try:
         images[0].save(
             output,
@@ -46,6 +49,7 @@ def pages_to_pdf(pages: list[Path], output: Path, dpi: int = DEFAULT_DPI) -> Non
             title=output.stem,
             creationDate=PDF_DATE,
             modDate=PDF_DATE,
+            **encoder_options,
         )
     finally:
         for image in images:
@@ -65,6 +69,11 @@ def main() -> None:
     parser.add_argument(
         "--dpi", type=int, default=DEFAULT_DPI, help="DPI the pages were rasterized at"
     )
+    parser.add_argument(
+        "--quality",
+        type=int,
+        help="JPEG quality for the embedded page streams (Pillow default when omitted)",
+    )
     args = parser.parse_args()
     groups = group_pages(args.png_dir)
     if not groups:
@@ -73,7 +82,7 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for doc, pages in sorted(groups.items()):
         output = args.output_dir / f"{doc}.pdf"
-        pages_to_pdf(pages, output, args.dpi)
+        pages_to_pdf(pages, output, args.dpi, args.quality)
         print(output)
 
 

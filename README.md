@@ -72,6 +72,7 @@ uv run python -m synthetic_med_data.ehr_report    generated/batch_001/fhir -o ge
 uv run python -m synthetic_med_data.ehr_summary   generated/batch_001/fhir -o generated/batch_001/html/reports
 uv run python -m synthetic_med_data.lab_report    generated/batch_001/fhir -o generated/batch_001/html/lab
 uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o generated/batch_001/html/notes
+uv run python -m synthetic_med_data.catalyst_eye_demo_paper generated/batch_001/fhir -o generated/batch_001/html/crf
 ```
 
 | Type | Suffix | Contents |
@@ -80,6 +81,7 @@ uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o ge
 | Patient summary | `_report_type_02` | Free-form blocks: bulleted conditions/medications/procedures, inline vitals chips, humanized RxNorm pack names — no tables |
 | Lab report | `_lab_type_01` | Clinical-laboratory printout: panels with H/L flags against standard adult reference intervals (Synthea exports no ranges) |
 | Progress note | `_note_type_01` | Two free-text paragraphs (active problems, recent procedures) with PHI-style identifiers deliberately woven in for de-identification testing |
+| CRF visit form | `crf_type_01` | Filled-in clinical-trial case report form (Catalyst Eye Demo IOP visit form, study CTL-EYE-DM-001): fixed printed layout, handwriting-font entries (participant number, medications, IOP readings, initials, dates) and marked radio options derived hash-deterministically per patient. A batch uses its first three patients (participants 001-001..001-003); each gets every scheduled visit once plus three unscheduled visits (33 documents) named `ctl-eye-dm-ppr-<visit>-<od|os>-<participant>.html` (unscheduled files carry an occurrence index; the eye segment matches the Study Eye marked on the form, constant per participant). Collection dates follow a per-participant study timeline and each print date precedes its collection date. Exception to the never-the-wall-clock rule: the study timeline anchors to the generation day (preoperative visit ~25 months back) |
 
 **3. Turn pages into scan-look PNGs** (grayscale, slight rotation, paper texture, ~180 KB/page at 120 DPI):
 
@@ -87,6 +89,7 @@ uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o ge
 uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/reports -o generated/batch_001/png/reports
 uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/lab     -o generated/batch_001/png/lab --max-pages 3
 uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/notes   -o generated/batch_001/png/notes
+uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/crf     -o generated/batch_001/png/crf
 ```
 
 `--max-pages N` caps long documents and stamps "SCAN LIMITED TO N OF M PAGES" on the last kept page.
@@ -97,6 +100,7 @@ uv run python -m synthetic_med_data.scan_pages generated/batch_001/html/notes   
 uv run python -m synthetic_med_data.scan_pdf generated/batch_001/png/reports -o generated/batch_001/scans_pdf/reports
 uv run python -m synthetic_med_data.scan_pdf generated/batch_001/png/lab     -o generated/batch_001/scans_pdf/lab
 uv run python -m synthetic_med_data.scan_pdf generated/batch_001/png/notes   -o generated/batch_001/scans_pdf/notes
+uv run python -m synthetic_med_data.scan_pdf generated/batch_001/png/crf     -o generated/batch_001/scans_pdf/crf
 ```
 
 See `generated/batch_001/README.md` for what the committed batch contains (13 patients across 4 states, seed 12345).
@@ -112,6 +116,8 @@ src/synthetic_med_data/
   ehr_report.py                chart-summary HTML (report_type_01) + shared FHIR helpers
   lab_report.py                lab-printout HTML (lab_type_01)
   clinical_note.py             free-text note HTML (note_type_01)
+  catalyst_eye_demo_paper.py   clinical-trial IOP visit form HTML (crf_type_01)
+  assets/                      embedded handwriting font (Schoolbell subset, Apache-2.0)
   scan_pages.py                HTML → scan-look PNG pages
   scan_pdf.py                  PNG pages → per-document PDF
 tests/                         pytest suite (35 tests)

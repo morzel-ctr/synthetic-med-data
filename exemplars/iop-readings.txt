@@ -1,0 +1,9 @@
+Realistic IOP (mmHg) reading:
+
+- < 10: hypotony (post-surgery, over-treatment)
+- 10–21: normal
+- 22–30: ocular hypertension / mild–moderate glaucoma range, typical for a glaucoma study population like BOOST
+- 30–40: markedly elevated
+- 40–50: acute (e.g. angle-closure); values above ~60 are physiologically implausible and almost certainly transcription errors
+
+Readings are integers on most devices (Goldmann, iCare, Tono-Pen); iCare may show one decimal. A treated glaucoma patient typically lands in the 12–20 range, so for test data 12–24 is realistic, with occasional 25–35 outliers.

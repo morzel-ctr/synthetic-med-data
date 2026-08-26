@@ -29,7 +29,7 @@ WATERMARK_URI = (
     "%20width='460'%20height='300'%3E%3Ctext%20x='230'%20y='160'"
     "%20text-anchor='middle'%20transform='rotate(-32%20230%20150)'"
     "%20font-family='Arial'%20font-weight='700'%20font-size='40'"
-    "%20fill='rgba(180,30,30,0.14)'%3ESYNTHETIC%20DATA%3C/text%3E%3C/svg%3E"
+    "%20fill='rgba(180,30,30,0.0896)'%3ESYNTHETIC%20DATA%3C/text%3E%3C/svg%3E"
 )
 
 WATERMARK_HTML = '<div class="watermark"></div>'
