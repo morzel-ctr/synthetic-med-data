@@ -196,6 +196,21 @@ def visit_offset_days(visit: str, digest: bytes) -> int:
     return base if base <= 1 else base + digest[23] % 7 - 3
 
 
+def visit_timeline(
+    patient_id: str, today: date, visit: str, occurrence: int = 1
+) -> tuple[date, date]:
+    """(printed, collected) dates for one visit on the participant's study
+    timeline, anchored to the generation day: the preoperative visit lies
+    ~25 months back so every scheduled visit up to 24 months has already
+    happened; collection dates follow visit order and each form is printed
+    shortly before its visit."""
+    pdigest = hashlib.sha256(f"crf-iop:{patient_id}".encode()).digest()
+    digest = hashlib.sha256(f"crf-iop:{patient_id}:{visit}:{occurrence}".encode()).digest()
+    study_start = today - timedelta(days=740 + pdigest[21] % 30)
+    collected = study_start + timedelta(days=visit_offset_days(visit, digest))
+    return collected - timedelta(days=1 + digest[22] % 14), collected
+
+
 def form_data(
     bundle: Resource,
     today: date | None = None,
@@ -215,13 +230,7 @@ def form_data(
     # medications, and coordinator initials.
     digest = hashlib.sha256(f"crf-iop:{patient['id']}:{visit}:{occurrence}".encode()).digest()
 
-    # Per-participant study timeline anchored to the generation day: the
-    # preoperative visit lies ~25 months back so every scheduled visit up to
-    # 24 months has already happened; collection dates follow visit order and
-    # each form is printed shortly before its visit.
-    study_start = today - timedelta(days=740 + pdigest[21] % 30)
-    collected = study_start + timedelta(days=visit_offset_days(visit, digest))
-    printed = collected - timedelta(days=1 + digest[22] % 14)
+    printed, collected = visit_timeline(patient["id"], today, visit, occurrence)
 
     assessment_not_done = digest[4] % 13 == 0
     medications: list[str] = []

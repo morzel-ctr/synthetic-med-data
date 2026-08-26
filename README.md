@@ -73,6 +73,7 @@ uv run python -m synthetic_med_data.ehr_summary   generated/batch_001/fhir -o ge
 uv run python -m synthetic_med_data.lab_report    generated/batch_001/fhir -o generated/batch_001/html/lab
 uv run python -m synthetic_med_data.clinical_note generated/batch_001/fhir -o generated/batch_001/html/notes
 uv run python -m synthetic_med_data.catalyst_eye_demo_paper generated/batch_001/fhir -o generated/batch_001/html/crf
+uv run python -m synthetic_med_data.catalyst_eye_demo_emr   generated/batch_001/fhir -o generated/batch_001/html/emr
 ```
 
 | Type | Suffix | Contents |
@@ -82,6 +83,7 @@ uv run python -m synthetic_med_data.catalyst_eye_demo_paper generated/batch_001/
 | Lab report | `_lab_type_01` | Clinical-laboratory printout: panels with H/L flags against standard adult reference intervals (Synthea exports no ranges) |
 | Progress note | `_note_type_01` | Two free-text paragraphs (active problems, recent procedures) with PHI-style identifiers deliberately woven in for de-identification testing |
 | CRF visit form | `crf_type_01` | Filled-in clinical-trial case report form (Catalyst Eye Demo IOP visit form, study CTL-EYE-DM-001): fixed printed layout, handwriting-font entries (participant number, medications, IOP readings, initials, dates) and marked radio options derived hash-deterministically per patient. A batch uses its first three patients (participants 001-001..001-003); each gets every scheduled visit once plus three unscheduled visits (33 documents) named `ctl-eye-dm-ppr-<visit>-<od|os>-<participant>.html` (unscheduled files carry an occurrence index; the eye segment matches the Study Eye marked on the form, constant per participant). Collection dates follow a per-participant study timeline and each print date precedes its collection date. Exception to the never-the-wall-clock rule: the study timeline anchors to the generation day (preoperative visit ~25 months back) |
+| EMR chart | `emr_type_01` | Three-page ophthalmology EMR export for the same study: problem list, histories, meds, allergies and smoking status from the FHIR bundle, exam findings and IOP consistent with the matching unscheduled paper CRF (same service date, ocular meds, method, study-eye value, initials). Every chart comes in an unmasked and a masked variant (account, patient phone, address, and patient name redacted with black bars; the handwritten study number stays), 18 documents per batch (3 participants x 3 unscheduled visits x 2), named `ctl-eye-dm-emr-unscheduled-<n>-<masked|unmasked>-<participant>.html` (no eye segment; charts cover both eyes) |
 
 **3. Turn pages into scan-look PNGs** (grayscale, slight rotation, paper texture, ~180 KB/page at 120 DPI):
 
@@ -117,6 +119,7 @@ src/synthetic_med_data/
   lab_report.py                lab-printout HTML (lab_type_01)
   clinical_note.py             free-text note HTML (note_type_01)
   catalyst_eye_demo_paper.py   clinical-trial IOP visit form HTML (crf_type_01)
+  catalyst_eye_demo_emr.py     ophthalmology EMR-export chart HTML (emr_type_01)
   assets/                      embedded handwriting font (Schoolbell subset, Apache-2.0)
   scan_pages.py                HTML → scan-look PNG pages
   scan_pdf.py                  PNG pages → per-document PDF
